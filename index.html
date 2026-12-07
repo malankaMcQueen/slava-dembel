@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Ждём дембеля</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="config.js"></script>
+</head>
+<body data-theme="khaki">
+  <div class="bg-glow"></div>
+  <canvas id="fx"></canvas>
+
+  <!-- ========== ЭКРАН НАСТРОЙКИ ========== -->
+  <main id="screen-setup" class="screen" hidden>
+    <header class="setup-head">
+      <div class="setup-emoji">🪖</div>
+      <h1 id="setup-title">Кого ждём?</h1>
+      <p class="muted" id="setup-sub">Заполни пару полей — и у тебя будет свой дембельский счётчик</p>
+    </header>
+
+    <form id="setup-form" class="card form" autocomplete="off">
+      <label class="photo-pick">
+        <input type="file" id="f-photo" accept="image/*" hidden />
+        <div class="photo-preview" id="photo-preview"><span>📷</span></div>
+        <div>
+          <b>Фото</b>
+          <div class="muted small">Необязательно, но так приятнее</div>
+        </div>
+        <button type="button" class="link-btn" id="photo-clear" hidden>Убрать</button>
+      </label>
+
+      <div class="field">
+        <span>Имя</span>
+        <input id="f-name" type="text" maxlength="24" placeholder="Например, Слава" required />
+      </div>
+
+      <div class="field">
+        <span>Ушёл в армию</span>
+        <input id="f-start" type="date" required />
+      </div>
+
+      <div class="field">
+        <span>Срок службы</span>
+        <div class="chips" id="term-chips">
+          <button type="button" data-months="12" class="chip active">1 год</button>
+          <button type="button" data-months="6" class="chip">6 мес</button>
+          <button type="button" data-months="24" class="chip">2 года</button>
+          <button type="button" data-months="0" class="chip">Своя дата</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span>Вернётся домой</span>
+        <input id="f-end" type="date" required />
+      </div>
+
+      <div class="field">
+        <span>Оформление</span>
+        <div class="chips" id="theme-chips">
+          <button type="button" data-theme="khaki" class="chip theme-chip"><i class="sw sw-khaki"></i>Хаки</button>
+          <button type="button" data-theme="love" class="chip theme-chip"><i class="sw sw-love"></i>Любовь</button>
+          <button type="button" data-theme="night" class="chip theme-chip"><i class="sw sw-night"></i>Ночь</button>
+          <button type="button" data-theme="sunset" class="chip theme-chip"><i class="sw sw-sunset"></i>Закат</button>
+        </div>
+      </div>
+
+      <p class="form-error" id="form-error" hidden></p>
+
+      <button type="submit" class="btn primary big" id="save-btn">Поехали 🚀</button>
+      <button type="button" class="btn ghost" id="cancel-btn" hidden>Отмена</button>
+      <button type="button" class="btn danger-ghost" id="delete-btn" hidden>Удалить этот отсчёт</button>
+    </form>
+  </main>
+
+  <!-- ========== ГЛАВНЫЙ ЭКРАН ========== -->
+  <main id="screen-main" class="screen" hidden>
+    <nav class="profiles" id="profiles"></nav>
+
+    <section class="hero">
+      <button class="avatar" id="avatar" aria-label="Обнять">
+        <img id="avatar-img" alt="" hidden />
+        <span id="avatar-emoji">🪖</span>
+      </button>
+      <h1 class="hero-name" id="hero-name">Слава</h1>
+      <p class="muted" id="hero-sub">служит с …</p>
+    </section>
+
+    <section class="ring-wrap">
+      <svg class="ring" viewBox="0 0 220 220" aria-hidden="true">
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" class="stop-a" />
+            <stop offset="100%" class="stop-b" />
+          </linearGradient>
+        </defs>
+        <circle class="ring-track" cx="110" cy="110" r="96" />
+        <circle class="ring-ticks" cx="110" cy="110" r="96" />
+        <circle class="ring-bar" id="ring-bar" cx="110" cy="110" r="96" />
+        <g class="ring-dot-g" id="ring-dot"><circle class="ring-dot" cx="206" cy="110" r="7" /></g>
+      </svg>
+      <div class="ring-center">
+        <div class="pct"><span id="pct-int">0</span><small id="pct-frac">,0000</small><em>%</em></div>
+        <div class="muted small" id="pct-label">уже позади</div>
+      </div>
+    </section>
+
+    <section class="countdown card" id="countdown">
+      <div class="cd-title" id="cd-title">До возвращения</div>
+      <div class="cd-grid">
+        <div><b id="cd-d">0</b><span id="cd-d-l">дней</span></div>
+        <div><b id="cd-h">00</b><span id="cd-h-l">часов</span></div>
+        <div><b id="cd-m">00</b><span id="cd-m-l">минут</span></div>
+        <div><b id="cd-s">00</b><span id="cd-s-l">секунд</span></div>
+      </div>
+      <div class="cd-date" id="cd-date"></div>
+    </section>
+
+    <section class="card quote" id="quote-card">
+      <div class="quote-ico">💌</div>
+      <p id="quote-text"></p>
+      <button class="link-btn" id="quote-next">ещё ↻</button>
+    </section>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Путь до дома</h2>
+        <span class="muted small" id="path-caption"></span>
+      </div>
+      <div class="track" id="track">
+        <div class="track-fill" id="track-fill"></div>
+        <div class="track-soldier" id="track-soldier">🚶‍♂️</div>
+        <div class="track-home">🏠</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Достижения</h2>
+        <span class="muted small" id="ach-count"></span>
+      </div>
+      <div class="achievements" id="achievements"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Календарь</h2>
+        <span class="muted small">тапни на любой день</span>
+      </div>
+      <div class="legend">
+        <span><i class="d past"></i>прошло</span>
+        <span><i class="d today"></i>сегодня</span>
+        <span><i class="d"></i>впереди</span>
+        <span><i class="d end"></i>дембель</span>
+      </div>
+      <div class="calendar" id="calendar"></div>
+    </section>
+
+    <section class="actions">
+      <button class="btn primary" id="share-btn">📤 Поделиться отсчётом</button>
+      <button class="btn" id="notify-btn">🔔 Уведомления каждый день</button>
+      <div class="row">
+        <button class="btn ghost" id="edit-btn">⚙️ Изменить</button>
+        <button class="btn ghost" id="add-btn">➕ Ещё человек</button>
+      </div>
+    </section>
+
+    <footer class="foot muted small">Сделано с ❤️ для тех, кто ждёт</footer>
+  </main>
+
+  <!-- модалка -->
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet">
+      <div class="sheet-grab"></div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
